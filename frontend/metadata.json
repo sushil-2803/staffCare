@@ -1,0 +1,5 @@
+{
+  "name": "StaffCare - Attendance & Salary Tracking",
+  "description": "A comprehensive application for managing house staff attendance, leave-based salary deductions, and extra work tracking with dynamic payroll calculation.",
+  "requestFramePermissions": []
+}
