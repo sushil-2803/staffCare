@@ -1,0 +1,155 @@
+
+import React, { useState, useEffect } from 'react';
+import { mockDb } from '../services/mockDb';
+import { Staff, ExtraWork, ExtraWorkType } from '../types';
+import { PlusCircle, Trash2, Calendar, X } from 'lucide-react';
+import ConfirmModal from '../components/ConfirmModal';
+
+const ExtraWorkPage: React.FC = () => {
+  const [staff, setStaff] = useState<Staff[]>([]);
+  const [extraWorks, setExtraWorks] = useState<ExtraWork[]>([]);
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+
+  const [staffId, setStaffId] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [amount, setAmount] = useState('500');
+
+  useEffect(() => {
+    refresh();
+  }, []);
+
+  const refresh = () => {
+    setStaff(mockDb.getStaff());
+    setExtraWorks(mockDb.getExtraWorks().sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
+  };
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    
+    if (!staffId || !date || !amount) {
+      setError("Fill all fields.");
+      return;
+    }
+
+    try {
+      mockDb.addExtraWork({
+        staffId,
+        date,
+        type: ExtraWorkType.EVENING_VISIT,
+        amount: Number(amount)
+      });
+      setIsAdding(false);
+      refresh();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDelete = () => {
+    if (deleteTarget) {
+      mockDb.deleteExtraWork(deleteTarget);
+      setDeleteTarget(null);
+      refresh();
+    }
+  };
+
+  return (
+    <div className="space-y-8">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Extra Work</h1>
+          <p className="text-slate-500">Log additional visits for house staff.</p>
+        </div>
+        <button 
+          onClick={() => setIsAdding(!isAdding)}
+          className="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-emerald-200 flex items-center space-x-2 transition-all"
+        >
+          {isAdding ? <X size={20} /> : <PlusCircle size={20} />}
+          <span>{isAdding ? 'Close Form' : 'Record Visit'}</span>
+        </button>
+      </div>
+
+      {isAdding && (
+        <div className="bg-white p-8 rounded-3xl shadow-md border border-slate-200 animate-in slide-in-from-top-4 duration-300">
+          <form onSubmit={handleAdd} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-slate-700">Staff Member</label>
+              <select 
+                value={staffId}
+                onChange={(e) => setStaffId(e.target.value)}
+                className="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
+              >
+                <option value="">-- Select Staff --</option>
+                {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-slate-700">Date of Visit</label>
+              <input 
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
+              />
+            </div>
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-slate-700">Pay Amount (₹)</label>
+              <input 
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                className="w-full bg-white border border-slate-200 p-4 rounded-xl outline-none focus:ring-2 focus:ring-emerald-500 transition-all shadow-sm"
+              />
+            </div>
+            <div className="md:col-span-3 space-y-4">
+              {error && <p className="text-red-600 text-sm font-bold">{error}</p>}
+              <div className="flex space-x-4">
+                <button type="submit" className="flex-1 bg-slate-900 text-white p-4 rounded-xl font-bold shadow-lg">Save Visit</button>
+                <button type="button" onClick={() => setIsAdding(false)} className="px-8 py-4 bg-slate-100 text-slate-600 font-bold rounded-xl">Cancel</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {extraWorks.length === 0 ? (
+          <div className="col-span-full py-20 text-center text-slate-400">No extra work entries yet.</div>
+        ) : extraWorks.map(e => {
+          const s = staff.find(item => item.id === e.staffId);
+          return (
+            <div key={e.id} className="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 hover:shadow-md transition-shadow">
+              <div className="flex justify-between items-start mb-4">
+                <div className="bg-emerald-50 p-3 rounded-2xl">
+                  <Calendar className="text-emerald-600" size={24} />
+                </div>
+                <button onClick={() => setDeleteTarget(e.id)} className="text-slate-300 hover:text-red-500 transition-colors">
+                  <Trash2 size={18} />
+                </button>
+              </div>
+              <h3 className="font-bold text-slate-900 mb-1">{s?.name}</h3>
+              <p className="text-sm text-slate-500 mb-4">{new Date(e.date).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+              <div className="pt-4 border-t border-slate-50 flex items-center justify-between">
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Amount</span>
+                <span className="text-xl font-black text-slate-900">₹{e.amount}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <ConfirmModal 
+        isOpen={!!deleteTarget}
+        title="Remove Record"
+        message="Are you sure you want to delete this extra work record? This will reduce the payable salary for the staff member."
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+};
+
+export default ExtraWorkPage;
