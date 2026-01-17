@@ -1,8 +1,6 @@
-version: '3.8'
-
 services:
   db:
-    image: mongo:6.0
+    image: mongo:8.3.3
     container_name: staffcare_mongodb
     restart: always
     ports:
@@ -13,18 +11,18 @@ services:
       test: ["CMD-SHELL", "mongosh --eval 'db.runCommand(\"ping\").ok' --quiet localhost:27017/test"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
 
   server:
     build: ./server
     container_name: staffcare_server
     restart: always
     ports:
-      - "${SERVER_PORT:-5000}:5000"
+      - "${SERVER_PORT:-1000}:${SERVER_INTERNAL_PORT:-5000}"
     environment:
       - MONGODB_URI=${MONGODB_URI:-mongodb://db:27017/staffcare}
-      - PORT=${SERVER_PORT:-5000}
-      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=${SERVER_INTERNAL_PORT:-5000}
+      - NODE_ENV=${SERVER_NODE_ENV:-production}
     depends_on:
       db:
         condition: service_healthy
@@ -37,7 +35,7 @@ services:
     container_name: staffcare_frontend
     restart: always
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-1003}:3000"
     depends_on:
       - server
 
