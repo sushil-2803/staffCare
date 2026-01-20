@@ -7,14 +7,19 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export default defineConfig(({ mode }) => {
-    const env = loadEnv(mode, '.', '');
+    const rootEnv = loadEnv(mode, path.resolve(__dirname, '..'), '');
+    const localEnv = loadEnv(mode, __dirname, '');
+    const env = { ...rootEnv, ...localEnv };
+    const devPort = Number(env.VITE_DEV_SERVER_PORT || env.FRONTEND_PORT || 1003);
+    const apiTarget = env.VITE_DEV_API_TARGET || `http://localhost:${env.SERVER_PORT || 1000}`;
+
     return {
       server: {
-        port: 3000,
+        port: devPort,
         host: '0.0.0.0',
         proxy: {
           '/api': {
-            target: 'http://localhost:5000',
+            target: apiTarget,
             changeOrigin: true
           }
         }
