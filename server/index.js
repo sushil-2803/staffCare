@@ -4,7 +4,7 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const PORT = process.env.PORT || 5010;
+const PORT = process.env.PORT || 5006;
 
 // Connect to Database, then listen
 connectDB().then(() => {
