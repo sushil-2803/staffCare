@@ -1,11 +1,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { HashRouter as Router, Routes, Route, Link, useLocation } from 'react-router-dom';
-import { Home, Users, Calendar, PlusCircle, CreditCard, Menu, X } from 'lucide-react';
+import { Home, Users, Calendar, PlusCircle, CreditCard, Menu, X, ReceiptText } from 'lucide-react';
 import Dashboard from './pages/Dashboard';
 import StaffPage from './pages/StaffPage';
 import AttendancePage from './pages/AttendancePage';
 import ExtraWorkPage from './pages/ExtraWorkPage';
+import ExpenditurePage from './pages/ExpenditurePage';
 import SalaryPage from './pages/SalaryPage';
 import { APP_NAME } from './constants';
 
@@ -69,11 +70,12 @@ const App: React.FC = () => {
               <NavItem to="/staff" icon={Users} label="House Staff" onClick={() => setIsMenuOpen(false)} />
               <NavItem to="/attendance" icon={Calendar} label="Absences" onClick={() => setIsMenuOpen(false)} />
               <NavItem to="/extra-work" icon={PlusCircle} label="Extra Work" onClick={() => setIsMenuOpen(false)} />
+              <NavItem to="/expenditures" icon={ReceiptText} label="Expenditures" onClick={() => setIsMenuOpen(false)} />
               <NavItem to="/salary" icon={CreditCard} label="Salary Report" onClick={() => setIsMenuOpen(false)} />
             </nav>
 
             <div className="mt-auto p-4 bg-slate-50 rounded-2xl border border-slate-100">
-              <p className="text-xs text-slate-500 text-center">v1.0.0 • Professional Tracking</p>
+              <p className="text-xs text-slate-500 text-center">v1.1.0 • Multi-Adjustments</p>
             </div>
           </div>
         </aside>
@@ -94,6 +96,7 @@ const App: React.FC = () => {
               <Route path="/staff" element={<StaffPage />} />
               <Route path="/attendance" element={<AttendancePage />} />
               <Route path="/extra-work" element={<ExtraWorkPage />} />
+              <Route path="/expenditures" element={<ExpenditurePage />} />
               <Route path="/salary" element={<SalaryPage />} />
             </Routes>
           </div>
