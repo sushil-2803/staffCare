@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { mockDb } from '../services/mockDb';
 import { Staff, Absence, StaffType, MissedDuties, SalaryConfig } from '../types';
-import { Trash2, Plus, Info, X } from 'lucide-react';
+import { Trash2, Plus, Info, X, MessageSquareText } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 
 const AttendancePage: React.FC = () => {
@@ -17,6 +17,7 @@ const AttendancePage: React.FC = () => {
   const [staffId, setStaffId] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
+  const [comments, setComments] = useState('');
   const [missedDuties, setMissedDuties] = useState<MissedDuties>({});
 
   useEffect(() => {
@@ -29,7 +30,6 @@ const AttendancePage: React.FC = () => {
     setAbsences(mockDb.getAbsences().sort((a, b) => new Date(b.startDate).getTime() - new Date(a.startDate).getTime()));
   };
 
-  // Update missed duties checkboxes when staff changes
   useEffect(() => {
     if (staffId) {
       const config = configs.find(c => c.staffId === staffId);
@@ -61,6 +61,7 @@ const AttendancePage: React.FC = () => {
         staffId,
         startDate,
         endDate,
+        comments,
         missedDuties: selectedStaff?.type === StaffType.COMPONENT_BASED ? missedDuties : undefined
       });
       setIsAdding(false);
@@ -75,6 +76,7 @@ const AttendancePage: React.FC = () => {
     setStaffId('');
     setStartDate('');
     setEndDate('');
+    setComments('');
     setMissedDuties({});
   };
 
@@ -142,6 +144,16 @@ const AttendancePage: React.FC = () => {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <label className="text-sm font-bold text-slate-700">Reason/Comments (Optional)</label>
+              <textarea 
+                value={comments}
+                onChange={(e) => setComments(e.target.value)}
+                placeholder="e.g. Family function, sick leave"
+                className="w-full bg-white border border-slate-200 p-4 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all shadow-sm h-24"
+              />
+            </div>
+
             {selectedStaffConfig && selectedStaffConfig.components && selectedStaffConfig.components.length > 0 && (
               <div className="space-y-4 p-6 bg-slate-50 rounded-2xl border border-slate-100">
                 <div className="flex items-center space-x-2 text-slate-700">
@@ -182,10 +194,10 @@ const AttendancePage: React.FC = () => {
             <thead>
               <tr className="bg-slate-50 border-b border-slate-100">
                 <th className="px-6 py-4 font-bold text-slate-600">Staff</th>
-                <th className="px-6 py-4 font-bold text-slate-600">From</th>
-                <th className="px-6 py-4 font-bold text-slate-600">To</th>
+                <th className="px-6 py-4 font-bold text-slate-600">Period</th>
                 <th className="px-6 py-4 font-bold text-slate-600">Days</th>
-                <th className="px-6 py-4 font-bold text-slate-600">Details</th>
+                <th className="px-6 py-4 font-bold text-slate-600">Impact</th>
+                <th className="px-6 py-4 font-bold text-slate-600">Comments</th>
                 <th className="px-6 py-4 font-bold text-slate-600 text-right">Actions</th>
               </tr>
             </thead>
@@ -202,10 +214,11 @@ const AttendancePage: React.FC = () => {
                 return (
                   <tr key={abs.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 font-bold text-slate-900">{s?.name}</td>
-                    <td className="px-6 py-4 text-slate-600 font-medium">{new Date(abs.startDate).toLocaleDateString()}</td>
-                    <td className="px-6 py-4 text-slate-600 font-medium">{new Date(abs.endDate).toLocaleDateString()}</td>
+                    <td className="px-6 py-4 text-slate-600 text-xs font-medium">
+                      {new Date(abs.startDate).toLocaleDateString()} - {new Date(abs.endDate).toLocaleDateString()}
+                    </td>
                     <td className="px-6 py-4">
-                      <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded text-xs font-bold">{diff} Days</span>
+                      <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded text-[10px] font-bold uppercase">{diff} Days</span>
                     </td>
                     <td className="px-6 py-4">
                       {abs.missedDuties ? (
@@ -218,7 +231,17 @@ const AttendancePage: React.FC = () => {
                           })}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400 italic">Full Day Leave</span>
+                        <span className="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold uppercase">Full Leave</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      {abs.comments ? (
+                        <div className="flex items-start space-x-2 text-xs text-slate-500 max-w-xs italic">
+                          <MessageSquareText size={14} className="mt-0.5 flex-shrink-0" />
+                          <span>{abs.comments}</span>
+                        </div>
+                      ) : (
+                        <span className="text-slate-300 text-xs">-</span>
                       )}
                     </td>
                     <td className="px-6 py-4 text-right">
