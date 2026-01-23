@@ -1,6 +1,7 @@
 
-import { Staff, SalaryConfig, Absence, ExtraWork, SalaryBreakdown, StaffType } from '../types';
+import { Staff, SalaryConfig, Absence, ExtraWork, Expenditure, SalaryBreakdown, StaffType } from '../types';
 import { LEAVE_THRESHOLD } from '../constants';
+import { mockDb } from './mockDb';
 
 const PAYROLL_MONTH_DAYS = 30;
 
@@ -33,6 +34,11 @@ export const calculateSalary = (
     return date.getMonth() === month && date.getFullYear() === year;
   });
 
+  const monthExpenditures = mockDb.getExpenditures(staff.id).filter(e => {
+    const date = new Date(e.date);
+    return date.getMonth() === month && date.getFullYear() === year;
+  });
+
   let totalLeaveDays = 0;
   monthAbsences.forEach(abs => {
     const start = new Date(Math.max(new Date(abs.startDate).getTime(), monthStart.getTime()));
@@ -48,13 +54,8 @@ export const calculateSalary = (
 
   if (staff.type === StaffType.COMPONENT_BASED) {
     const staffComponents = config.components || [];
-    
-    // Calculate base from staff's specific components
     let componentsBase = 0;
-    staffComponents.forEach(comp => {
-      componentsBase += comp.monthlyRate;
-    });
-    
+    staffComponents.forEach(comp => { componentsBase += comp.monthlyRate; });
     baseAmount = componentsBase;
     details.push(`Base Monthly Components: ₹${baseAmount}`);
 
@@ -63,16 +64,11 @@ export const calculateSalary = (
         const start = new Date(Math.max(new Date(abs.startDate).getTime(), monthStart.getTime()));
         const end = new Date(Math.min(new Date(abs.endDate).getTime(), monthEnd.getTime()));
         const count = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        
         let dailyDeductionTotal = 0;
         const missed = abs.missedDuties || {};
-        
         staffComponents.forEach(comp => {
-          if (missed[comp.id]) {
-            dailyDeductionTotal += (comp.monthlyRate / PAYROLL_MONTH_DAYS);
-          }
+          if (missed[comp.id]) dailyDeductionTotal += (comp.monthlyRate / PAYROLL_MONTH_DAYS);
         });
-        
         deductions += dailyDeductionTotal * count;
       });
       details.push(`Deduction Applied: ₹${deductions.toFixed(0)} based on daily rates (/30) for ${totalLeaveDays} leave days`);
@@ -82,7 +78,6 @@ export const calculateSalary = (
   } else {
     baseAmount = config.monthlySalary || 0;
     details.push(`Fixed Monthly Base: ₹${baseAmount}`);
-    
     if (isThresholdApplied) {
       const perDayRate = baseAmount / PAYROLL_MONTH_DAYS;
       deductions = totalLeaveDays * perDayRate;
@@ -98,7 +93,12 @@ export const calculateSalary = (
     details.push(`Extra Work Earnings: ₹${extraEarnings} (${monthExtra.length} recorded visits)`);
   }
 
-  const finalPayable = Math.max(0, baseAmount - deductions + extraEarnings);
+  const expenditureReimbursement = monthExpenditures.reduce((acc, curr) => acc + curr.amount, 0);
+  if (expenditureReimbursement > 0) {
+    details.push(`Expenditure Reimbursement: ₹${expenditureReimbursement} (${monthExpenditures.length} items logged)`);
+  }
+
+  const finalPayable = Math.max(0, baseAmount - deductions + extraEarnings + expenditureReimbursement);
 
   return {
     staffName: staff.name,
@@ -109,6 +109,7 @@ export const calculateSalary = (
     baseAmount,
     deductions,
     extraEarnings,
+    expenditureReimbursement,
     finalPayable,
     details
   };
