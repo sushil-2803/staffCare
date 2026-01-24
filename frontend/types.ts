@@ -36,6 +36,7 @@ export interface Absence {
   startDate: string; // ISO Date
   endDate: string;   // ISO Date
   missedDuties?: MissedDuties; // Only for COMPONENT_BASED
+  comments?: string;
 }
 
 export interface ExtraWork {
@@ -43,6 +44,15 @@ export interface ExtraWork {
   staffId: string;
   date: string; // ISO Date
   type: ExtraWorkType;
+  amount: number;
+  comments?: string;
+}
+
+export interface Expenditure {
+  id: string;
+  staffId: string;
+  date: string; // ISO Date
+  description: string;
   amount: number;
 }
 
@@ -55,6 +65,7 @@ export interface SalaryBreakdown {
   baseAmount: number;
   deductions: number;
   extraEarnings: number;
+  expenditureReimbursement: number;
   finalPayable: number;
   details: string[];
 }
