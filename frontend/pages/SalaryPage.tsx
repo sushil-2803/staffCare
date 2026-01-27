@@ -93,16 +93,20 @@ const SalaryPage: React.FC = () => {
                     <span className="font-bold text-red-600">-₹{report.deductions.toFixed(0)}</span>
                   </div>
                   <div className="flex justify-between text-sm">
-                    <span className="text-slate-500">Extra Earnings</span>
+                    <span className="text-slate-500">Extra Work Earnings</span>
                     <span className="font-bold text-emerald-600">+₹{report.extraEarnings}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span className="text-slate-500">Expenditure Reimbursement</span>
+                    <span className="font-bold text-blue-600">+₹{report.expenditureReimbursement}</span>
                   </div>
                 </div>
                 
                 <div className="bg-white p-4 rounded-xl border border-slate-200">
-                  <p className="text-xs font-bold text-slate-400 mb-2 uppercase">Policy Remarks</p>
+                  <p className="text-xs font-bold text-slate-400 mb-2 uppercase">Policy Remarks & Adjustments</p>
                   <ul className="space-y-1">
                     {report.details.map((d, i) => (
-                      <li key={i} className="text-xs text-slate-600 flex items-start">
+                      <li key={i} className="text-[10px] text-slate-600 flex items-start">
                         <span className="mr-2 text-emerald-500">•</span>
                         {d}
                       </li>
