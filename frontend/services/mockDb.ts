@@ -1,14 +1,15 @@
 
-import { Staff, SalaryConfig, Absence, ExtraWork, StaffType, StaffComponent } from '../types';
+import { Staff, SalaryConfig, Absence, ExtraWork, Expenditure, StaffType, StaffComponent } from '../types';
 import { INITIAL_STAFF, INITIAL_CONFIGS } from '../constants';
 
-const STORAGE_KEY = 'staff_care_db_v3';
+const STORAGE_KEY = 'staff_care_db_v4';
 
 interface DB {
   staff: Staff[];
   configs: SalaryConfig[];
   absences: Absence[];
   extraWorks: ExtraWork[];
+  expenditures: Expenditure[];
 }
 
 const getDB = (): DB => {
@@ -18,7 +19,8 @@ const getDB = (): DB => {
       staff: INITIAL_STAFF as Staff[],
       configs: INITIAL_CONFIGS as SalaryConfig[],
       absences: [],
-      extraWorks: []
+      extraWorks: [],
+      expenditures: []
     };
     saveDB(initialDB);
     return initialDB;
@@ -40,6 +42,10 @@ export const mockDb = {
   getExtraWorks: (staffId?: string) => {
     const extra = getDB().extraWorks;
     return staffId ? extra.filter(e => e.staffId === staffId) : extra;
+  },
+  getExpenditures: (staffId?: string) => {
+    const expenditures = getDB().expenditures;
+    return staffId ? expenditures.filter(e => e.staffId === staffId) : expenditures;
   },
   
   // Staff Management
@@ -66,6 +72,7 @@ export const mockDb = {
     db.configs = db.configs.filter(c => c.staffId !== id);
     db.absences = db.absences.filter(a => a.staffId !== id);
     db.extraWorks = db.extraWorks.filter(e => e.staffId !== id);
+    db.expenditures = db.expenditures.filter(e => e.staffId !== id);
     saveDB(db);
   },
 
@@ -101,10 +108,6 @@ export const mockDb = {
   addExtraWork: (work: Omit<ExtraWork, 'id'>) => {
     const db = getDB();
     const newWork = { ...work, id: Math.random().toString(36).substr(2, 9) };
-    
-    const existing = db.extraWorks.find(e => e.staffId === work.staffId && e.date === work.date);
-    if (existing) throw new Error("Extra work already recorded for this day.");
-
     db.extraWorks.push(newWork);
     saveDB(db);
     return newWork;
@@ -113,6 +116,21 @@ export const mockDb = {
   deleteExtraWork: (id: string) => {
     const db = getDB();
     db.extraWorks = db.extraWorks.filter(e => e.id !== id);
+    saveDB(db);
+  },
+
+  // Expenditure Management
+  addExpenditure: (exp: Omit<Expenditure, 'id'>) => {
+    const db = getDB();
+    const newExp = { ...exp, id: Math.random().toString(36).substr(2, 9) };
+    db.expenditures.push(newExp);
+    saveDB(db);
+    return newExp;
+  },
+
+  deleteExpenditure: (id: string) => {
+    const db = getDB();
+    db.expenditures = db.expenditures.filter(e => e.id !== id);
     saveDB(db);
   }
 };
