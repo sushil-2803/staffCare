@@ -59,8 +59,9 @@ export interface Expenditure {
 export interface SalaryBreakdown {
   staffName: string;
   monthYear: string;
-  totalDays: number;
+  totalDays: number; // Always 30 as per request
   leaveDays: number;
+  presentDays: number;
   isThresholdApplied: boolean;
   baseAmount: number;
   deductions: number;
