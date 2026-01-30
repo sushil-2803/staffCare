@@ -215,7 +215,7 @@ const AttendancePage: React.FC = () => {
                   <tr key={abs.id} className="hover:bg-slate-50 transition-colors">
                     <td className="px-6 py-4 font-bold text-slate-900">{s?.name}</td>
                     <td className="px-6 py-4 text-slate-600 text-xs font-medium">
-                      {new Date(abs.startDate).toLocaleDateString()} - {new Date(abs.endDate).toLocaleDateString()}
+                      {new Date(abs.startDate).toLocaleDateString('en-GB').split('/').join('-')} - {new Date(abs.endDate).toLocaleDateString('en-GB').split('/').join('-')}
                     </td>
                     <td className="px-6 py-4">
                       <span className="bg-slate-100 text-slate-600 px-2 py-1 rounded text-[10px] font-bold uppercase">{diff} Days</span>
