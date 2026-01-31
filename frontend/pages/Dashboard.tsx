@@ -96,7 +96,7 @@ const Dashboard: React.FC = () => {
                         ? 'bg-red-50 text-red-600' 
                         : 'bg-emerald-50 text-emerald-600'
                     }`}>
-                      {s.isThresholdApplied ? 'Deduction Applied' : 'Full Pay'}
+                      {s.isThresholdApplied ? 'Deduction Applied' : 'Full Pay (Grace)'}
                     </span>
                   </td>
                   <td className="py-4 text-right font-bold text-slate-900">₹{s.finalPayable.toLocaleString()}</td>
