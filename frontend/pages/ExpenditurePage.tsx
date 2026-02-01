@@ -161,7 +161,7 @@ const ExpenditurePage: React.FC = () => {
               return (
                 <tr key={e.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4 font-bold text-slate-900">{s?.name}</td>
-                  <td className="px-6 py-4 text-slate-600 text-sm">{new Date(e.date).toLocaleDateString()}</td>
+                  <td className="px-6 py-4 text-slate-600 text-sm">{new Date(e.date).toLocaleDateString('en-GB').split('/').join('-')}</td>
                   <td className="px-6 py-4">
                     <p className="text-sm text-slate-700 font-medium max-w-md">{e.description}</p>
                   </td>
