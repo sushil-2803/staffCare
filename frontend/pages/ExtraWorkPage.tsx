@@ -153,7 +153,7 @@ const ExtraWorkPage: React.FC = () => {
                 </button>
               </div>
               <h3 className="font-bold text-slate-900 mb-1">{s?.name}</h3>
-              <p className="text-xs text-slate-500 mb-4">{new Date(e.date).toLocaleDateString(undefined, { dateStyle: 'long' })}</p>
+              <p className="text-xs text-slate-500 mb-4">{new Date(e.date).toLocaleDateString('en-GB').split('/').join('-')}</p>
               
               <div className="flex-1">
                 {e.comments && (
