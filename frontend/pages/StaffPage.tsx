@@ -273,9 +273,8 @@ const StaffPage: React.FC = () => {
                 
                 <div className="p-4 bg-blue-50 text-blue-700 rounded-2xl flex items-start space-x-3 text-sm">
                   <Info size={18} className="mt-0.5 flex-shrink-0" />
-                  <p>{s.type === StaffType.COMPONENT_BASED 
-                    ? "Base monthly is the sum of rates for specific assigned duties. Deductions are calculated via Duty Rate / 30 for missed duties." 
-                    : "Daily rate is fixed at Base Salary / 30. Deducts daily rate per leave day after 2 days of leave."}
+                  <p>
+                    Threshold Applied: Leaves up to 2 days are fully paid. From 3rd leave onwards, salary is paid strictly for present days (Total - Leaves). 1 month = 30 days.
                   </p>
                 </div>
               </div>
