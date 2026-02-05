@@ -1,12 +1,23 @@
 
 import { Staff, SalaryConfig, Absence, ExtraWork, Expenditure, SalaryBreakdown, StaffType } from '../types';
-import { LEAVE_THRESHOLD } from '../constants';
 import { mockDb } from './mockDb';
+import { LEAVE_THRESHOLD } from '../constants';
 
 const PAYROLL_MONTH_DAYS = 30;
 
-export const getDaysInMonth = (year: number, month: number) => {
-  return new Date(year, month + 1, 0).getDate();
+/**
+ * Normalizes a date to a comparable numeric value (YYYYMMDD) to avoid timezone issues.
+ */
+const getNormalizedDay = (date: Date): number => {
+  return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
+};
+
+/**
+ * Normalizes a date string to a comparable numeric value (YYYYMMDD).
+ */
+const getNormalizedDayFromStr = (dateStr: string): number => {
+  const d = new Date(dateStr);
+  return getNormalizedDay(d);
 };
 
 export const calculateSalary = (
@@ -17,16 +28,12 @@ export const calculateSalary = (
   month: number, // 0-indexed
   year: number
 ): SalaryBreakdown => {
-  const actualDaysInMonth = getDaysInMonth(year, month);
-  const monthStart = new Date(year, month, 1);
-  const monthEnd = new Date(year, month, actualDaysInMonth);
-
-  const monthAbsences = absences.filter(abs => {
-    if (abs.staffId !== staff.id) return false;
-    const start = new Date(abs.startDate);
-    const end = new Date(abs.endDate);
-    return start <= monthEnd && end >= monthStart;
-  });
+  // Every month is strictly 30 days for payroll
+  const checkDays: number[] = [];
+  for (let i = 1; i <= PAYROLL_MONTH_DAYS; i++) {
+    const date = new Date(year, month, i);
+    checkDays.push(getNormalizedDay(date));
+  }
 
   const monthExtra = extraWorks.filter(e => {
     if (e.staffId !== staff.id) return false;
@@ -39,72 +46,114 @@ export const calculateSalary = (
     return date.getMonth() === month && date.getFullYear() === year;
   });
 
-  let totalLeaveDays = 0;
-  monthAbsences.forEach(abs => {
-    const start = new Date(Math.max(new Date(abs.startDate).getTime(), monthStart.getTime()));
-    const end = new Date(Math.min(new Date(abs.endDate).getTime(), monthEnd.getTime()));
-    const diff = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-    totalLeaveDays += diff;
+  // 1. Identify which of the 30 standardized days were leave days
+  const leaveDaysSet = new Set<number>();
+  const missedDutiesPerDay: Map<number, Set<string>> = new Map();
+
+  absences.filter(a => a.staffId === staff.id).forEach(abs => {
+    const startNum = getNormalizedDayFromStr(abs.startDate);
+    const endNum = getNormalizedDayFromStr(abs.endDate);
+    
+    checkDays.forEach(dayNum => {
+      if (dayNum >= startNum && dayNum <= endNum) {
+        leaveDaysSet.add(dayNum);
+        
+        if (staff.type === StaffType.COMPONENT_BASED && abs.missedDuties) {
+          if (!missedDutiesPerDay.has(dayNum)) {
+            missedDutiesPerDay.set(dayNum, new Set());
+          }
+          const dailyMissed = missedDutiesPerDay.get(dayNum)!;
+          Object.entries(abs.missedDuties).forEach(([dutyId, isMissed]) => {
+            if (isMissed) dailyMissed.add(dutyId);
+          });
+        }
+      }
+    });
   });
 
+  const totalLeaveDays = leaveDaysSet.size;
+  // Threshold rule: If leaves <= 2, pay for 30 days. If leaves > 2, pay for (30 - leaves) days.
   const isThresholdApplied = totalLeaveDays > LEAVE_THRESHOLD;
+
+  let totalPayableFromBase = 0;
   let deductions = 0;
   let baseAmount = 0;
   const details: string[] = [];
+  
+  details.push(`Standard Payroll Month: 30 days`);
+  details.push(`Unique Leave Days (1-30): ${totalLeaveDays}`);
+
+  if (!isThresholdApplied) {
+    details.push(`Grace Period: Leaves (${totalLeaveDays}) <= ${LEAVE_THRESHOLD}. Full 30-day pay.`);
+  } else {
+    details.push(`Deduction: Leaves (${totalLeaveDays}) > ${LEAVE_THRESHOLD}. Paying per present day.`);
+  }
 
   if (staff.type === StaffType.COMPONENT_BASED) {
     const staffComponents = config.components || [];
-    let componentsBase = 0;
-    staffComponents.forEach(comp => { componentsBase += comp.monthlyRate; });
-    baseAmount = componentsBase;
-    details.push(`Base Monthly Components: ₹${baseAmount}`);
-
-    if (isThresholdApplied) {
-      monthAbsences.forEach(abs => {
-        const start = new Date(Math.max(new Date(abs.startDate).getTime(), monthStart.getTime()));
-        const end = new Date(Math.min(new Date(abs.endDate).getTime(), monthEnd.getTime()));
-        const count = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        let dailyDeductionTotal = 0;
-        const missed = abs.missedDuties || {};
-        staffComponents.forEach(comp => {
-          if (missed[comp.id]) dailyDeductionTotal += (comp.monthlyRate / PAYROLL_MONTH_DAYS);
+    let totalBase = 0;
+    
+    staffComponents.forEach(comp => {
+      totalBase += comp.monthlyRate;
+      const dailyRate = comp.monthlyRate / PAYROLL_MONTH_DAYS;
+      
+      let compLeaves = 0;
+      if (isThresholdApplied) {
+        checkDays.forEach(dayNum => {
+          if (missedDutiesPerDay.get(dayNum)?.has(comp.id)) {
+            compLeaves++;
+          }
         });
-        deductions += dailyDeductionTotal * count;
-      });
-      details.push(`Deduction Applied: ₹${deductions.toFixed(0)} based on daily rates (/30) for ${totalLeaveDays} leave days`);
-    } else {
-      details.push(`Leaves: ${totalLeaveDays} days (Threshold ${LEAVE_THRESHOLD} not met, NO deduction)`);
-    }
+      }
+
+      const presentDays = PAYROLL_MONTH_DAYS - compLeaves;
+      const componentPay = presentDays * dailyRate;
+      const componentDeduction = compLeaves * dailyRate;
+      
+      totalPayableFromBase += componentPay;
+      deductions += componentDeduction;
+      
+      if (compLeaves > 0) {
+        details.push(`${comp.name}: ${presentDays} present days. Pay: ₹${componentPay.toFixed(0)} (-₹${componentDeduction.toFixed(0)})`);
+      } else {
+        details.push(`${comp.name}: Full pay (30/30). Pay: ₹${comp.monthlyRate}`);
+      }
+    });
+    
+    baseAmount = totalBase;
   } else {
     baseAmount = config.monthlySalary || 0;
-    details.push(`Fixed Monthly Base: ₹${baseAmount}`);
-    if (isThresholdApplied) {
-      const perDayRate = baseAmount / PAYROLL_MONTH_DAYS;
-      deductions = totalLeaveDays * perDayRate;
-      details.push(`Per-day rate (Base/30): ₹${perDayRate.toFixed(2)}`);
-      details.push(`Total Deduction: ${totalLeaveDays} days × ₹${perDayRate.toFixed(2)} = ₹${deductions.toFixed(0)}`);
-    } else {
-      details.push(`Leaves: ${totalLeaveDays} days (Threshold ${LEAVE_THRESHOLD} not met, NO deduction)`);
-    }
+    const leaveCount = isThresholdApplied ? totalLeaveDays : 0;
+    const presentDays = PAYROLL_MONTH_DAYS - leaveCount;
+    const dailyRate = baseAmount / PAYROLL_MONTH_DAYS;
+    
+    totalPayableFromBase = presentDays * dailyRate;
+    deductions = leaveCount * dailyRate;
+    
+    details.push(`Present: ${presentDays} / 30 days`);
+    details.push(`Daily Rate: ₹${dailyRate.toFixed(2)}`);
+    details.push(`Pay: ${presentDays} days × ₹${dailyRate.toFixed(2)} = ₹${totalPayableFromBase.toFixed(0)}`);
   }
 
   const extraEarnings = monthExtra.reduce((acc, curr) => acc + curr.amount, 0);
   if (extraEarnings > 0) {
-    details.push(`Extra Work Earnings: ₹${extraEarnings} (${monthExtra.length} recorded visits)`);
+    details.push(`Extra Work: +₹${extraEarnings}`);
   }
 
   const expenditureReimbursement = monthExpenditures.reduce((acc, curr) => acc + curr.amount, 0);
   if (expenditureReimbursement > 0) {
-    details.push(`Expenditure Reimbursement: ₹${expenditureReimbursement} (${monthExpenditures.length} items logged)`);
+    details.push(`Expenditures: +₹${expenditureReimbursement}`);
   }
 
-  const finalPayable = Math.max(0, baseAmount - deductions + extraEarnings + expenditureReimbursement);
+  const finalPayable = Math.max(0, totalPayableFromBase + extraEarnings + expenditureReimbursement);
+  const displayPresentDays = PAYROLL_MONTH_DAYS - (isThresholdApplied ? totalLeaveDays : 0);
 
   return {
     staffName: staff.name,
-    monthYear: `${month + 1}/${year}`,
-    totalDays: actualDaysInMonth,
+    monthYear: `${String(month + 1).padStart(2, '0')}-${year}`,
+    totalDays: PAYROLL_MONTH_DAYS,
     leaveDays: totalLeaveDays,
+    presentDays: displayPresentDays,
     isThresholdApplied,
     baseAmount,
     deductions,
