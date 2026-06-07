@@ -18,6 +18,7 @@ export const INITIAL_STAFF = [
 export const INITIAL_CONFIGS = [
   {
     staffId: '1',
+    noLeaveBonusEnabled: false,
     components: [
       { id: 'c1', name: 'Meal', monthlyRate: 4500 },
       { id: 'c2', name: 'Utensils', monthlyRate: 1500 },
@@ -26,6 +27,7 @@ export const INITIAL_CONFIGS = [
   },
   {
     staffId: '2',
+    noLeaveBonusEnabled: false,
     monthlySalary: 6000,
     components: []
   }
