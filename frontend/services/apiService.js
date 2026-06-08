@@ -37,6 +37,17 @@ export const apiService = {
     return handleResponse(res);
   },
 
+  getSalaryPayments: async ({ staffId, month, year } = {}) => {
+    const params = new URLSearchParams();
+    if (staffId) params.set('staffId', staffId);
+    if (month !== undefined) params.set('month', month);
+    if (year !== undefined) params.set('year', year);
+
+    const query = params.toString();
+    const res = await fetch(`${API_BASE}/salary-payments${query ? `?${query}` : ''}`);
+    return handleResponse(res);
+  },
+
   addStaff: async (staff, config) => {
     const res = await fetch(`${API_BASE}/staff`, {
       method: 'POST',
@@ -105,6 +116,22 @@ export const apiService = {
 
   deleteExpenditure: async (id) => {
     const res = await fetch(`${API_BASE}/expenditures/${id}`, {
+      method: 'DELETE'
+    });
+    return handleResponse(res);
+  },
+
+  recordSalaryPayment: async (payment) => {
+    const res = await fetch(`${API_BASE}/salary-payments`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payment)
+    });
+    return handleResponse(res);
+  },
+
+  deleteSalaryPayment: async (id) => {
+    const res = await fetch(`${API_BASE}/salary-payments/${id}`, {
       method: 'DELETE'
     });
     return handleResponse(res);
