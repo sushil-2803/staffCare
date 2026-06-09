@@ -12,10 +12,13 @@ export interface IStaff extends Document {
 
 export interface ISalaryConfig extends Document {
   staffId: mongoose.Types.ObjectId;
-  mealRate?: number;
-  utensilsRate?: number;
-  breakfastRate?: number;
   monthlySalary?: number;
+  noLeaveBonusEnabled: boolean;
+  components: {
+    id: string;
+    name: string;
+    monthlyRate: number;
+  }[];
 }
 
 export interface IAbsence extends Document {
@@ -36,6 +39,15 @@ export interface IExtraWork extends Document {
   amount: number;
 }
 
+export interface ISalaryPayment extends Document {
+  staffId: mongoose.Types.ObjectId;
+  month: number;
+  year: number;
+  amount: number;
+  paidOn: Date;
+  notes?: string;
+}
+
 const StaffSchema = new Schema({
   name: { type: String, required: true },
   type: { type: String, enum: ['COMPONENT_BASED', 'FIXED'], required: true }
@@ -43,10 +55,13 @@ const StaffSchema = new Schema({
 
 const SalaryConfigSchema = new Schema({
   staffId: { type: Schema.Types.ObjectId, ref: 'Staff', required: true },
-  mealRate: Number,
-  utensilsRate: Number,
-  breakfastRate: Number,
-  monthlySalary: Number
+  monthlySalary: Number,
+  noLeaveBonusEnabled: { type: Boolean, default: false },
+  components: [{
+    id: { type: String, required: true },
+    name: { type: String, required: true },
+    monthlyRate: { type: Number, required: true }
+  }]
 });
 
 const AbsenceSchema = new Schema({
@@ -67,7 +82,17 @@ const ExtraWorkSchema = new Schema({
   amount: { type: Number, required: true }
 });
 
+const SalaryPaymentSchema = new Schema({
+  staffId: { type: Schema.Types.ObjectId, ref: 'Staff', required: true },
+  month: { type: Number, required: true },
+  year: { type: Number, required: true },
+  amount: { type: Number, required: true },
+  paidOn: { type: Date, required: true },
+  notes: String
+});
+
 export const Staff = mongoose.model<IStaff>('Staff', StaffSchema);
 export const SalaryConfig = mongoose.model<ISalaryConfig>('SalaryConfig', SalaryConfigSchema);
 export const Absence = mongoose.model<IAbsence>('Absence', AbsenceSchema);
 export const ExtraWork = mongoose.model<IExtraWork>('ExtraWork', ExtraWorkSchema);
+export const SalaryPayment = mongoose.model<ISalaryPayment>('SalaryPayment', SalaryPaymentSchema);
