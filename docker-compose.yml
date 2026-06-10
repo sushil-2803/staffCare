@@ -23,6 +23,7 @@ services:
       - MONGODB_URI=${MONGODB_URI:-mongodb://db:27017/staffcare}
       - PORT=${SERVER_INTERNAL_PORT:-5000}
       - NODE_ENV=${SERVER_NODE_ENV:-production}
+      - CORS_ORIGIN=${CORS_ORIGIN:-*}
     depends_on:
       db:
         condition: service_healthy
