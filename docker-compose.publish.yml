@@ -1,0 +1,12 @@
+services:
+  server:
+    image: ${DOCKERHUB_NAMESPACE:-your-dockerhub-username}/staffcare-server:${IMAGE_TAG:-latest}
+    build:
+      context: ./server
+
+  frontend:
+    image: ${DOCKERHUB_NAMESPACE:-your-dockerhub-username}/staffcare-frontend:${IMAGE_TAG:-latest}
+    build:
+      context: ./frontend
+      args:
+        - VITE_API_URL=${VITE_API_URL:-/api}
