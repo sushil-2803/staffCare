@@ -3,6 +3,7 @@ import SalaryConfig from '../models/SalaryConfig.js';
 import Absence from '../models/Absence.js';
 import ExtraWork from '../models/ExtraWork.js';
 import Expenditure from '../models/Expenditure.js';
+import SalaryPayment from '../models/SalaryPayment.js';
 
 export const getStaff = async (req, res, next) => {
   try {
@@ -28,7 +29,7 @@ export const getConfigs = async (req, res, next) => {
 export const addStaff = async (req, res, next) => {
   try {
     const { name, type } = req.body.staff;
-    const { components, monthlySalary } = req.body.config;
+    const { components, monthlySalary, noLeaveBonusEnabled } = req.body.config;
 
     const newStaff = new Staff({ name, type });
     await newStaff.save();
@@ -36,6 +37,7 @@ export const addStaff = async (req, res, next) => {
     const newConfig = new SalaryConfig({
       staffId: newStaff._id,
       monthlySalary: type === 'FIXED' ? Number(monthlySalary) : undefined,
+      noLeaveBonusEnabled: Boolean(noLeaveBonusEnabled),
       components: type === 'COMPONENT_BASED' ? components : []
     });
     await newConfig.save();
@@ -53,7 +55,7 @@ export const updateStaff = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { name, type } = req.body.staffUpdates;
-    const { components, monthlySalary } = req.body.configUpdates;
+    const { components, monthlySalary, noLeaveBonusEnabled } = req.body.configUpdates;
 
     const updatedStaff = await Staff.findByIdAndUpdate(id, { name, type }, { new: true });
     if (!updatedStaff) {
@@ -62,6 +64,7 @@ export const updateStaff = async (req, res, next) => {
 
     const configUpdates = {
       monthlySalary: type === 'FIXED' ? Number(monthlySalary) : undefined,
+      noLeaveBonusEnabled: Boolean(noLeaveBonusEnabled),
       components: type === 'COMPONENT_BASED' ? components : []
     };
 
@@ -91,6 +94,7 @@ export const deleteStaff = async (req, res, next) => {
     await Absence.deleteMany({ staffId: id });
     await ExtraWork.deleteMany({ staffId: id });
     await Expenditure.deleteMany({ staffId: id });
+    await SalaryPayment.deleteMany({ staffId: id });
 
     res.json({ success: true });
   } catch (err) {
