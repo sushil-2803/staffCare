@@ -26,6 +26,7 @@ export const calculateSalary = (
   month, // 0-indexed
   year
 ) => {
+  const noLeaveBonusEnabled = Boolean(config.noLeaveBonusEnabled);
   // Every month is strictly 30 days for payroll
   const checkDays = [];
   for (let i = 1; i <= PAYROLL_MONTH_DAYS; i++) {
@@ -152,10 +153,18 @@ export const calculateSalary = (
     details.push(`Expenditures: +₹${expenditureReimbursement}`);
   }
 
-  const finalPayable = Math.max(0, totalPayableFromBase + extraEarnings + expenditureReimbursement);
+  const noLeaveBonus = noLeaveBonusEnabled && totalLeaveDays === 0 ? (baseAmount / PAYROLL_MONTH_DAYS) * 2 : 0;
+  if (noLeaveBonus > 0) {
+    details.push(`No-leave bonus: +2 days salary = ₹${noLeaveBonus.toFixed(0)}`);
+  } else if (noLeaveBonusEnabled) {
+    details.push(`No-leave bonus enabled, but not applied because leave days are ${totalLeaveDays}.`);
+  }
+
+  const finalPayable = Math.max(0, totalPayableFromBase + extraEarnings + expenditureReimbursement + noLeaveBonus);
   const displayPresentDays = PAYROLL_MONTH_DAYS - (isThresholdApplied ? totalLeaveDays : 0);
 
   return {
+    staffId: staff.id,
     staffName: staff.name,
     monthYear: `${String(month + 1).padStart(2, '0')}-${year}`,
     totalDays: PAYROLL_MONTH_DAYS,
@@ -166,6 +175,8 @@ export const calculateSalary = (
     deductions,
     extraEarnings,
     expenditureReimbursement,
+    noLeaveBonusEnabled,
+    noLeaveBonus,
     finalPayable,
     details
   };
