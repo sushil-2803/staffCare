@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiService } from '../services/apiService';
 import { StaffType } from '../constants';
 import { Trash2, Plus, Info, X, MessageSquareText } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 
 const AttendancePage = () => {
+  const location = useLocation();
   const [staff, setStaff] = useState([]);
   const [absences, setAbsences] = useState([]);
   const [configs, setConfigs] = useState([]);
@@ -19,6 +21,12 @@ const AttendancePage = () => {
   const [endDate, setEndDate] = useState('');
   const [comments, setComments] = useState('');
   const [missedDuties, setMissedDuties] = useState({});
+
+  useEffect(() => {
+    if (location.state?.autoAdd) {
+      setIsAdding(true);
+    }
+  }, [location]);
 
   useEffect(() => {
     refresh();
