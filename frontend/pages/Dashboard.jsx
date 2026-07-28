@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Calendar, CreditCard, PlusCircle, ReceiptText, Users } from 'lucide-react';
 import { apiService } from '../services/apiService';
 
@@ -57,6 +58,30 @@ const Dashboard = () => {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
         <p className="mt-1 text-slate-500">Quick view of staff records and monthly adjustments.</p>
+      </div>
+
+      {/* Mobile Quick Actions */}
+      <div className="block md:hidden bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-6 text-white shadow-xl shadow-emerald-100">
+        <h2 className="text-lg font-bold">Quick Actions</h2>
+        <p className="text-emerald-100 text-xs mt-1 mb-4">Record absences or extra work directly from your mobile.</p>
+        <div className="grid grid-cols-2 gap-4">
+          <Link
+            to="/attendance"
+            state={{ autoAdd: true }}
+            className="flex flex-col items-center justify-center bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-md border border-white/20 rounded-2xl p-4 text-center transition-all cursor-pointer"
+          >
+            <Calendar className="text-white mb-2" size={24} />
+            <span className="text-sm font-bold text-white">Add Absence</span>
+          </Link>
+          <Link
+            to="/extra-work"
+            state={{ autoAdd: true }}
+            className="flex flex-col items-center justify-center bg-white/10 hover:bg-white/20 active:bg-white/30 backdrop-blur-md border border-white/20 rounded-2xl p-4 text-center transition-all cursor-pointer"
+          >
+            <PlusCircle className="text-white mb-2" size={24} />
+            <span className="text-sm font-bold text-white">Add Extra Work</span>
+          </Link>
+        </div>
       </div>
 
       {error && (
