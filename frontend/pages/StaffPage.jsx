@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { apiService } from '../services/apiService';
 import { StaffType } from '../constants';
-import { User, Info, Plus, Trash2, Edit2, X, PlusCircle } from 'lucide-react';
+import { User, Info, Plus, Trash2, Edit2, X, PlusCircle, Gift } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 
 const StaffPage = () => {
@@ -19,6 +19,7 @@ const StaffPage = () => {
   const [type, setType] = useState(StaffType.COMPONENT_BASED);
   const [staffComponents, setStaffComponents] = useState([]);
   const [monthlySalary, setMonthlySalary] = useState('6000');
+  const [noLeaveBonusEnabled, setNoLeaveBonusEnabled] = useState(false);
 
   useEffect(() => {
     refresh();
@@ -53,6 +54,7 @@ const StaffPage = () => {
     setType(s.type);
     setStaffComponents(config?.components || []);
     setMonthlySalary(config?.monthlySalary?.toString() || '0');
+    setNoLeaveBonusEnabled(Boolean(config?.noLeaveBonusEnabled));
     setIsFormOpen(true);
   };
 
@@ -65,6 +67,7 @@ const StaffPage = () => {
       { id: 'c3', name: 'Breakfast', monthlyRate: 0 }
     ]);
     setMonthlySalary('6000');
+    setNoLeaveBonusEnabled(false);
   };
 
   const handleSubmit = async (e) => {
@@ -74,7 +77,8 @@ const StaffPage = () => {
     const staffData = { name, type };
     const configData = { 
       components: type === StaffType.COMPONENT_BASED ? staffComponents : [], 
-      monthlySalary: type === StaffType.FIXED ? Number(monthlySalary) : undefined 
+      monthlySalary: type === StaffType.FIXED ? Number(monthlySalary) : undefined,
+      noLeaveBonusEnabled
     };
 
     try {
@@ -232,6 +236,24 @@ const StaffPage = () => {
               </div>
             )}
 
+            <label className="flex items-start gap-4 p-5 bg-emerald-50 border border-emerald-100 rounded-2xl cursor-pointer">
+              <input
+                type="checkbox"
+                checked={noLeaveBonusEnabled}
+                onChange={(e) => setNoLeaveBonusEnabled(e.target.checked)}
+                className="mt-1 h-5 w-5 accent-emerald-600"
+              />
+              <span>
+                <span className="flex items-center gap-2 text-sm font-bold text-emerald-800">
+                  <Gift size={18} />
+                  No-leave bonus
+                </span>
+                <span className="block text-sm text-emerald-700 mt-1">
+                  When this staff member has 0 leave days in a payroll month, add 2 extra days of salary to the final payable amount.
+                </span>
+              </span>
+            </label>
+
             <button type="submit" className="w-full bg-slate-900 text-white p-4 rounded-xl font-bold hover:bg-slate-800 transition-all shadow-lg">
               {editingStaffId ? 'Update Staff Member' : 'Save Staff Member'}
             </button>
@@ -296,6 +318,7 @@ const StaffPage = () => {
                     <Info size={18} className="mt-0.5 flex-shrink-0" />
                     <p>
                       Threshold Applied: Leaves up to 2 days are fully paid. From 3rd leave onwards, salary is paid strictly for present days (Total - Leaves). 1 month = 30 days.
+                      {config?.noLeaveBonusEnabled ? ' No-leave bonus is enabled: 0 leaves adds 2 days extra salary.' : ' No-leave bonus is disabled.'}
                     </p>
                   </div>
                 </div>
