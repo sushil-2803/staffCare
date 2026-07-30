@@ -56,7 +56,7 @@ const App = () => {
           fixed inset-0 z-40 bg-white transition-transform transform md:translate-x-0 md:static md:inset-auto md:w-64 md:border-r border-slate-200
           ${isMenuOpen ? 'translate-x-0' : '-translate-x-full'}
         `}>
-          <div className="flex flex-col h-full p-6">
+          <div className="flex flex-col h-full p-6 pt-20 md:pt-6">
             <div className="hidden md:flex items-center space-x-3 mb-10">
               <div className="bg-emerald-600 p-2 rounded-xl">
                 <CreditCard className="text-white" size={24} />
