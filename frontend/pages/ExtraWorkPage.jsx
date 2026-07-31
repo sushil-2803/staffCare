@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { apiService } from '../services/apiService';
 import { ExtraWorkType } from '../constants';
 import { PlusCircle, Trash2, Calendar, X, MessageSquareText } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 
 const ExtraWorkPage = () => {
+  const location = useLocation();
   const [staff, setStaff] = useState([]);
   const [extraWorks, setExtraWorks] = useState([]);
   const [isAdding, setIsAdding] = useState(false);
@@ -16,6 +18,12 @@ const ExtraWorkPage = () => {
   const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
   const [amount, setAmount] = useState('500');
   const [comments, setComments] = useState('');
+
+  useEffect(() => {
+    if (location.state?.autoAdd) {
+      setIsAdding(true);
+    }
+  }, [location]);
 
   useEffect(() => {
     refresh();
